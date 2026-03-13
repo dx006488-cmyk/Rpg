@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<link href="https://fonts.googleapis.com/css2?family=Fjalla+One&display=swap" rel="stylesheet">
+
+<title>Sistema RPG</title>
+
+<style>
+
+body{
+margin:0;
+font-family:"Fjalla One",sans-serif;
+background:#1e1e1e;
+color:white;
+}
+
+.tela{
+display:none;
+padding:20px;
+}
+
+.ativa{
+display:block;
+}
+
+.menu{
+position:fixed;
+bottom:0;
+width:100%;
+background:#111;
+display:flex;
+justify-content:space-around;
+padding:10px;
+}
+
+.menu button{
+background:none;
+border:none;
+color:white;
+font-size:22px;
+}
+
+.card{
+background:#333;
+padding:15px;
+border-radius:10px;
+margin-top:15px;
+}
+
+input,textarea{
+width:100%;
+padding:8px;
+margin-top:5px;
+border:none;
+border-radius:8px;
+}
+
+button{
+margin-top:8px;
+padding:8px;
+border:none;
+border-radius:8px;
+background:indianred;
+color:white;
+}
+
+.vidaBox{
+display:flex;
+gap:10px;
+align-items:center;
+margin-top:5px;
+}
+
+.item{
+background:#444;
+padding:5px;
+margin-top:5px;
+border-radius:5px;
+}
+
+img{
+width:100%;
+border-radius:10px;
+margin-top:5px;
+}
+
+</style>
+</head>
+
+<body>
+
+<!-- PERSONAGENS -->
+
+<div id="personagens" class="tela ativa">
+
+<h2>Personagens</h2>
+
+<input id="pNome" placeholder="Nome">
+<input id="pVida" placeholder="Vida">
+<input id="pSanidade" placeholder="Sanidade">
+
+<button onclick="criarPersonagem()">Criar</button>
+
+<div id="listaPersonagens"></div>
+
+</div>
+
+<!-- ANOTAÇÕES -->
+
+<div id="anotacoes" class="tela">
+
+<h2>Anotações</h2>
+
+<textarea id="textoNota"></textarea>
+
+<button onclick="salvarNota()">Salvar</button>
+
+<div id="listaNotas"></div>
+
+</div>
+
+<!-- BESTIARIO -->
+
+<div id="bestiario" class="tela">
+
+<h2>Bestiário</h2>
+
+<input id="mNome" placeholder="Nome">
+<input id="mFoto" placeholder="Link da imagem">
+<input id="mVida" placeholder="Vida">
+<input id="mMedo" placeholder="Medo">
+<input id="mAtaque" placeholder="Ataque">
+<input id="mDefesa" placeholder="Defesa">
+<textarea id="mDesc" placeholder="Descrição"></textarea>
+
+<button onclick="criarMonstro()">Adicionar</button>
+
+<div id="listaMonstros"></div>
+
+</div>
+
+<!-- DADOS -->
+
+<div id="dados" class="tela">
+
+<h2>Rolador de Dados</h2>
+
+<button onclick="rolarDado(20)">🎲 D20</button>
+<button onclick="rolarDado(12)">🎲 D12</button>
+<button onclick="rolarDado(10)">🎲 D10</button>
+<button onclick="rolarDado(6)">🎲 D6</button>
+
+<h1 id="resultadoDado"></h1>
+
+</div>
+
+<!-- MENU -->
+
+<div class="menu">
+
+<button onclick="trocarTela('personagens')">👥</button>
+<button onclick="trocarTela('anotacoes')">📜</button>
+<button onclick="trocarTela('bestiario')">👹</button>
+<button onclick="trocarTela('dados')">🎲</button>
+
+</div>
+
+<script>
+
+/* TELAS */
+
+function trocarTela(id){
+
+document.querySelectorAll(".tela").forEach(t=>{
+t.classList.remove("ativa")
+})
+
+document.getElementById(id).classList.add("ativa")
+
+}
+
+/* PERSONAGENS */
+
+function criarPersonagem(){
+
+let personagem={
+nome:pNome.value,
+vida:parseInt(pVida.value),
+sanidade:parseInt(pSanidade.value),
+inventario:[]
+}
+
+let lista=JSON.parse(localStorage.getItem("personagens"))||[]
+
+lista.push(personagem)
+
+localStorage.setItem("personagens",JSON.stringify(lista))
+
+carregarPersonagens()
+
+}
+
+function carregarPersonagens(){
+
+let lista=JSON.parse(localStorage.getItem("personagens"))||[]
+
+let area=document.getElementById("listaPersonagens")
+
+area.innerHTML=""
+
+lista.forEach((p,i)=>{
+
+let inv=""
+
+p.inventario.forEach((item,ii)=>{
+
+inv+=`<div class="item">${item} <button onclick="removerItem(${i},${ii})">x</button></div>`
+
+})
+
+area.innerHTML+=`
+
+<div class="card">
+
+<h3>${p.nome}</h3>
+
+Vida
+
+<div class="vidaBox">
+
+<button onclick="mudarVida(${i},-1)">➖</button>
+${p.vida}
+<button onclick="mudarVida(${i},1)">➕</button>
+
+</div>
+
+Sanidade
+
+<div class="vidaBox">
+
+<button onclick="mudarSanidade(${i},-1)">➖</button>
+${p.sanidade}
+<button onclick="mudarSanidade(${i},1)">➕</button>
+
+</div>
+
+<h4>Inventário</h4>
+
+${inv}
+
+<button onclick="addItem(${i})">Adicionar item</button>
+
+<button onclick="apagarPersonagem(${i})">Excluir</button>
+
+</div>
+
+`
+
+})
+
+}
+
+function mudarVida(i,v){
+
+let lista=JSON.parse(localStorage.getItem("personagens"))
+
+lista[i].vida+=v
+
+if(lista[i].vida<0)lista[i].vida=0
+
+localStorage.setItem("personagens",JSON.stringify(lista))
+
+carregarPersonagens()
+
+}
+
+function mudarSanidade(i,v){
+
+let lista=JSON.parse(localStorage.getItem("personagens"))
+
+lista[i].sanidade+=v
+
+if(lista[i].sanidade<0)lista[i].sanidade=0
+
+localStorage.setItem("personagens",JSON.stringify(lista))
+
+carregarPersonagens()
+
+}
+
+function addItem(i){
+
+let item=prompt("Item")
+
+if(!item)return
+
+let lista=JSON.parse(localStorage.getItem("personagens"))
+
+lista[i].inventario.push(item)
+
+localStorage.setItem("personagens",JSON.stringify(lista))
+
+carregarPersonagens()
+
+}
+
+function removerItem(p,i){
+
+let lista=JSON.parse(localStorage.getItem("personagens"))
+
+lista[p].inventario.splice(i,1)
+
+localStorage.setItem("personagens",JSON.stringify(lista))
+
+carregarPersonagens()
+
+}
+
+function apagarPersonagem(i){
+
+let lista=JSON.parse(localStorage.getItem("personagens"))
+
+lista.splice(i,1)
+
+localStorage.setItem("personagens",JSON.stringify(lista))
+
+carregarPersonagens()
+
+}
+
+/* ANOTAÇÕES */
+
+function salvarNota(){
+
+let texto=textoNota.value.trim()
+
+if(!texto)return
+
+let lista=JSON.parse(localStorage.getItem("notas"))||[]
+
+let agora=new Date()
+
+lista.push({
+
+texto:texto,
+data:agora.toLocaleDateString(),
+hora:agora.toLocaleTimeString()
+
+})
+
+localStorage.setItem("notas",JSON.stringify(lista))
+
+textoNota.value=""
+
+carregarNotas()
+
+}
+
+function carregarNotas(){
+
+let lista=JSON.parse(localStorage.getItem("notas"))||[]
+
+let area=document.getElementById("listaNotas")
+
+area.innerHTML=""
+
+lista.forEach((n,i)=>{
+
+area.innerHTML+=`
+
+<div class="card">
+
+${n.texto}
+
+<br>
+
+📅 ${n.data}  
+⏰ ${n.hora}
+
+<br>
+
+<button onclick="apagarNota(${i})">Excluir</button>
+
+</div>
+
+`
+
+})
+
+}
+
+function apagarNota(i){
+
+let lista=JSON.parse(localStorage.getItem("notas"))
+
+lista.splice(i,1)
+
+localStorage.setItem("notas",JSON.stringify(lista))
+
+carregarNotas()
+
+}
+
+/* BESTIARIO */
+
+function criarMonstro(){
+
+let monstro={
+
+nome:mNome.value,
+foto:mFoto.value,
+vida:mVida.value,
+medo:mMedo.value,
+ataque:mAtaque.value,
+defesa:mDefesa.value,
+desc:mDesc.value
+
+}
+
+let lista=JSON.parse(localStorage.getItem("monstros"))||[]
+
+lista.push(monstro)
+
+localStorage.setItem("monstros",JSON.stringify(lista))
+
+carregarMonstros()
+
+}
+
+function carregarMonstros(){
+
+let lista=JSON.parse(localStorage.getItem("monstros"))||[]
+
+let area=document.getElementById("listaMonstros")
+
+area.innerHTML=""
+
+lista.forEach((m,i)=>{
+
+area.innerHTML+=`
+
+<div class="card">
+
+<h3>${m.nome}</h3>
+
+<img src="${m.foto || ""}">
+
+Vida: ${m.vida}
+
+<br>
+
+Medo: ${m.medo}
+
+<br>
+
+Ataque: ${m.ataque}
+
+<br>
+
+Defesa: ${m.defesa}
+
+<p>${m.desc}</p>
+
+<button onclick="apagarMonstro(${i})">Excluir</button>
+
+</div>
+
+`
+
+})
+
+}
+
+function apagarMonstro(i){
+
+let lista=JSON.parse(localStorage.getItem("monstros"))
+
+lista.splice(i,1)
+
+localStorage.setItem("monstros",JSON.stringify(lista))
+
+carregarMonstros()
+
+}
+
+/* DADOS */
+
+function rolarDado(lados){
+
+let resultado=Math.floor(Math.random()*lados)+1
+
+resultadoDado.innerText=resultado
+
+}
+
+/* CARREGAR */
+
+carregarPersonagens()
+carregarNotas()
+carregarMonstros()
+
+</script>
+
+</body>
+</html>
